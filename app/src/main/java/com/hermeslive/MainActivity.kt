@@ -43,6 +43,8 @@ class MainActivity : Activity() {
     private lateinit var settingsButton: Button
     private lateinit var micLevelBar: android.widget.ProgressBar
     private lateinit var liveTranscriptView: TextView
+    private lateinit var activityView: TextView
+    private var activityPulse: android.animation.ObjectAnimator? = null
 
     private var service: WakeWordService? = null
     private var conversations: List<Conversation> = emptyList()
@@ -92,6 +94,7 @@ class MainActivity : Activity() {
         settingsButton = findViewById(R.id.settings_button)
         micLevelBar = findViewById(R.id.mic_level)
         liveTranscriptView = findViewById(R.id.live_transcript)
+        activityView = findViewById(R.id.activity_indicator)
 
         connectButton.setOnClickListener {
             val s = service ?: return@setOnClickListener
@@ -221,7 +224,14 @@ class MainActivity : Activity() {
             statusView.setText(R.string.status_service_starting)
             return
         }
-        statusView.text = s.statusText.ifEmpty { getString(R.string.status_disconnected) }
+        // En haut : uniquement l'état de connexion (ou une erreur). Les états
+        // transitoires (parle / transcription / réfléchit / répond) s'affichent
+        // sous le dernier message, dans le fil de la conversation.
+        val isError = s.statusText.startsWith(getString(R.string.status_error, "").trim())
+        statusView.text = when {
+            s.sessionActive && !isError -> getString(R.string.status_connected)
+            else -> s.statusText.ifEmpty { getString(R.string.status_disconnected) }
+        }
 
         // Auto-synchro du spinner : la conversation liée à la session live doit
         // apparaître sélectionnée. Sinon « Nouvelle conversation » reste actif et
@@ -248,7 +258,7 @@ class MainActivity : Activity() {
             WakeWordService.UiState.SPEAKING -> 0xFFE65100.toInt()      // orange
             WakeWordService.UiState.DISCONNECTED -> 0xFF757575.toInt()  // gris
         }
-        statusView.setTextColor(statusColor)
+        statusView.setTextColor(if (s.sessionActive) 0xFF2E7D32.toInt() else statusColor)
 
         // Barre de niveau micro (visible quand wake word actif ou session en écoute)
         val showMicBar = (s.isWakeEnabled() && !s.sessionActive) ||
@@ -262,13 +272,14 @@ class MainActivity : Activity() {
             micLevelBar.visibility = android.view.View.GONE
         }
 
-        // Transcription en cours (affichage live)
+        // Transcription en cours (affichage live), sous le dernier message
         if (s.liveTranscript.isNotEmpty()) {
             liveTranscriptView.visibility = android.view.View.VISIBLE
             liveTranscriptView.text = getString(R.string.live_transcript_user, s.liveTranscript)
         } else {
             liveTranscriptView.visibility = android.view.View.GONE
         }
+        renderActivity(s.activityText(), statusColor)
 
         wakeSwitch.isChecked = s.isWakeEnabled()
         connectButton.isEnabled = true
@@ -299,6 +310,31 @@ class MainActivity : Activity() {
             }
         }
         transcriptScroller.post { transcriptScroller.fullScroll(ScrollView.FOCUS_DOWN) }
+    }
+
+    /** Bulle d'activité sous la conversation, avec une pulsation douce tant
+     * qu'elle est visible (signe que quelque chose est en cours). */
+    private fun renderActivity(text: String, color: Int) {
+        if (text.isEmpty()) {
+            if (activityView.visibility != android.view.View.GONE) {
+                activityPulse?.cancel()
+                activityPulse = null
+                activityView.alpha = 1f
+                activityView.visibility = android.view.View.GONE
+            }
+            return
+        }
+        activityView.text = text
+        activityView.setTextColor(color)
+        if (activityView.visibility != android.view.View.VISIBLE) {
+            activityView.visibility = android.view.View.VISIBLE
+            activityPulse = android.animation.ObjectAnimator.ofFloat(activityView, "alpha", 1f, 0.45f).apply {
+                duration = 700
+                repeatMode = android.animation.ValueAnimator.REVERSE
+                repeatCount = android.animation.ValueAnimator.INFINITE
+                start()
+            }
+        }
     }
 
     // ----- Conversations -----

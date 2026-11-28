@@ -21,8 +21,8 @@ android {
         applicationId "com.hermeslive"
         minSdkVersion 29
         targetSdkVersion 34
-        versionCode 33
-        versionName "0.5.13"
+        versionCode 34
+        versionName "0.6.0"
     }
 
     signingConfigs {

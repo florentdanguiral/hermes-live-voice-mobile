@@ -15,6 +15,12 @@
     <string name="status_speaking">Marie parle…</string>
     <string name="status_listening">À l\'écoute — parlez</string>
     <string name="live_transcript_user">Vous dites : %1$s</string>
+    <string name="activity_speaking">🎙️ Je t\'écoute…</string>
+    <string name="activity_transcribing">✍️ Transcription…</string>
+    <string name="activity_thinking">💭 Hermes réfléchit…</string>
+    <string name="activity_thinking_many">💭 Hermes réfléchit… (%1$d demandes)</string>
+    <string name="activity_answering">🔊 Hermes répond…</string>
+    <string name="status_connected">Connecté</string>
     <string name="status_wake">À l\'écoute de « Hey Hermes »</string>
     <string name="status_error">Erreur : %1$s</string>
     <string name="status_service_starting">Démarrage du service…</string>

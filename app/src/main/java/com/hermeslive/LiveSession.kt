@@ -24,6 +24,9 @@ class LiveSession(
         fun onTranscript(speaker: String, text: String, final: Boolean)
         fun onAudio(pcm: ByteArray, mimeType: String)
         fun onSpeechStarted()
+        fun onSpeechStopped() {}
+        /** Tours vocaux en file/en cours chez Hermes (`pending`), pour l'indicateur « réfléchit ». */
+        fun onVoiceTurn(status: String, pending: Int) {}
         fun onResponseStarted()
         fun onResponseCompleted()
         fun onSessionError(message: String, recoverable: Boolean)
@@ -127,6 +130,8 @@ class LiveSession(
                 msg.optBoolean("final", false),
             )
             "input.speech_started" -> listener.onSpeechStarted()
+            "input.speech_stopped" -> listener.onSpeechStopped()
+            "voice.turn" -> listener.onVoiceTurn(msg.optString("status"), msg.optInt("pending", 0))
             "audio.output" -> {
                 val data = msg.optString("data")
                 if (data.isNotEmpty()) {

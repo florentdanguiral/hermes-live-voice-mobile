@@ -112,6 +112,30 @@ class WakeWordService : Service() {
     @Volatile var currentState: UiState = UiState.DISCONNECTED
         private set
 
+    /** Indicateur d'activité affiché SOUS le dernier message (pas en haut) :
+     * parole en cours → transcription → Hermes réfléchit → réponse. */
+    @Volatile private var userSpeaking = false
+    @Volatile private var transcribing = false
+    @Volatile private var thinkingPending = 0
+
+    fun activityText(): String = when {
+        !sessionActive -> ""
+        userSpeaking -> getString(R.string.activity_speaking)
+        transcribing -> getString(R.string.activity_transcribing)
+        currentState == UiState.SPEAKING -> getString(R.string.activity_answering)
+        thinkingPending > 1 -> getString(R.string.activity_thinking_many, thinkingPending)
+        thinkingPending == 1 -> getString(R.string.activity_thinking)
+        // Réponse prête, synthèse vocale pas encore commencée (~1 s).
+        currentState == UiState.THINKING -> getString(R.string.activity_thinking)
+        else -> ""
+    }
+
+    private fun resetActivity() {
+        userSpeaking = false
+        transcribing = false
+        thinkingPending = 0
+    }
+
     /** Transcription partielle en cours (affichée en direct dans l'UI). */
     @Volatile var liveTranscript: String = ""
         private set
@@ -147,6 +171,7 @@ class WakeWordService : Service() {
                     notifyUi()
                 } else if (final) {
                     liveTranscript = ""
+                    if (speaker == "user") transcribing = false
                     notifyUi()
                 }
             }
@@ -171,8 +196,24 @@ class WakeWordService : Service() {
                 // synthétiser dans le vide avant de traiter le nouveau tour).
                 session?.sendCancel()
                 audio?.stopPlayback()
+                userSpeaking = true
                 currentState = UiState.TRANSCRIBING
                 setStatus(getString(R.string.status_transcribing))
+                notifyUi()
+            }
+        }
+
+        override fun onSpeechStopped() {
+            mainHandler.post {
+                userSpeaking = false
+                transcribing = true
+                notifyUi()
+            }
+        }
+
+        override fun onVoiceTurn(status: String, pending: Int) {
+            mainHandler.post {
+                thinkingPending = pending
                 notifyUi()
             }
         }
@@ -196,6 +237,8 @@ class WakeWordService : Service() {
         override fun onResponseCompleted() {
             mainHandler.post {
                 audio?.awaitDrainThenStop()
+                // Tour vide / voix rejetée : aucun transcript final n'arrivera.
+                transcribing = false
                 currentState = UiState.LISTENING
                 convStates[session?.conversationId] = UiState.LISTENING
                 setStatus(getString(R.string.status_listening))
@@ -350,6 +393,7 @@ class WakeWordService : Service() {
         convStates[s.conversationId] = currentState
         s.sendConversationNew()
         liveTranscript = ""
+        resetActivity()
         currentState = UiState.LISTENING
         setStatus(getString(R.string.status_listening))
         resetTranscriptBuffer()
@@ -374,6 +418,7 @@ class WakeWordService : Service() {
             else getString(R.string.status_ready, s.modelName ?: "")
         )
         liveTranscript = ""
+        resetActivity()
         notifyUi()
     }
 
@@ -470,6 +515,7 @@ class WakeWordService : Service() {
         sessionActive = false
         currentState = UiState.DISCONNECTED
         liveTranscript = ""
+        resetActivity()
         setStatus(status)
         updateNotification()
         applyWakeWordState()
