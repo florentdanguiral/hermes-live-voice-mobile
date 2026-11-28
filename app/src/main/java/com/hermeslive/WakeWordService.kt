@@ -1,5 +1,6 @@
 package com.hermeslive
 
+import android.media.AudioManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -150,6 +151,8 @@ class WakeWordService : Service() {
                 outputSampleRate = sampleRate
                 sessionActive = true
                 setStatus(getString(R.string.status_ready, model))
+                audio?.echoCancel = echoCancel()
+                audio?.audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
                 audio?.startMic()
                 if (hangupVoiceEnabled()) hangup?.start()
                 updateNotification()
@@ -617,6 +620,8 @@ class WakeWordService : Service() {
      * de Marie (half-duplex strict) — évite le feedback (Marie s'entend
      * elle-même via le haut-parleur). À réactiver manuellement si besoin. */
     fun bargeIn(): Boolean = prefs().getBoolean("barge_in", false)
+    /** Micro anti-écho (v0.6.1) : à combiner avec le barge-in sur haut-parleur. */
+    fun echoCancel(): Boolean = prefs().getBoolean("echo_cancel", false)
 
     /** Raccroché vocal : désactivé par défaut — la grammaire forcée de Vosk
      * peut mapper de la parole ordinaire sur une phrase de fin. */

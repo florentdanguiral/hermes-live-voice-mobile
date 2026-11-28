@@ -465,6 +465,10 @@ class MainActivity : Activity() {
             text = getString(R.string.settings_barge_in)
             isChecked = prefs().getBoolean("barge_in", false)
         }
+        val echoSwitch = Switch(this).apply {
+            text = getString(R.string.settings_echo_cancel)
+            isChecked = prefs().getBoolean("echo_cancel", false)
+        }
         val hangupSwitch = Switch(this).apply {
             text = getString(R.string.settings_hangup_voice)
             isChecked = prefs().getBoolean("hangup_voice", false)
@@ -476,6 +480,7 @@ class MainActivity : Activity() {
         layout.addView(urlInput)
         layout.addView(tokenInput)
         layout.addView(bargeSwitch)
+        layout.addView(echoSwitch)
         layout.addView(hangupSwitch)
         layout.addView(noisySwitch)
         val usageButton = Button(this).apply {
@@ -495,6 +500,7 @@ class MainActivity : Activity() {
                     .putString("url", urlInput.text.toString().trim())
                     .putString("token", tokenInput.text.toString().trim())
                     .putBoolean("barge_in", bargeSwitch.isChecked)
+                    .putBoolean("echo_cancel", echoSwitch.isChecked)
                     .putBoolean("hangup_voice", hangupSwitch.isChecked)
                     .putBoolean("noisy_mode", newNoisy)
                     .apply()
