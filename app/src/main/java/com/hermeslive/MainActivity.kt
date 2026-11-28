@@ -463,11 +463,11 @@ class MainActivity : Activity() {
         }
         val bargeSwitch = Switch(this).apply {
             text = getString(R.string.settings_barge_in)
-            isChecked = prefs().getBoolean("barge_in", false)
+            isChecked = prefs().getBoolean("barge_in", true)
         }
         val echoSwitch = Switch(this).apply {
             text = getString(R.string.settings_echo_cancel)
-            isChecked = prefs().getBoolean("echo_cancel", false)
+            isChecked = prefs().getBoolean("echo_cancel", true)
         }
         val hangupSwitch = Switch(this).apply {
             text = getString(R.string.settings_hangup_voice)

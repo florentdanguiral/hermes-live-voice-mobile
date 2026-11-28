@@ -616,12 +616,12 @@ class WakeWordService : Service() {
     private fun prefs() = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private fun url() = prefs().getString("url", "") ?: ""
     private fun token() = prefs().getString("token", "") ?: ""
-    /** Barge-in désactivé par défaut : le micro est coupé pendant la réponse
-     * de Marie (half-duplex strict) — évite le feedback (Marie s'entend
-     * elle-même via le haut-parleur). À réactiver manuellement si besoin. */
-    fun bargeIn(): Boolean = prefs().getBoolean("barge_in", false)
+    /** Barge-in activé par défaut depuis v0.6.2 (validé par flo le 2026-11-28),
+     * avec le micro anti-écho : l'AEC Android empêche l'assistant de s'entendre
+     * via le haut-parleur (la raison du half-duplex depuis v0.4.10). */
+    fun bargeIn(): Boolean = prefs().getBoolean("barge_in", true)
     /** Micro anti-écho (v0.6.1) : à combiner avec le barge-in sur haut-parleur. */
-    fun echoCancel(): Boolean = prefs().getBoolean("echo_cancel", false)
+    fun echoCancel(): Boolean = prefs().getBoolean("echo_cancel", true)
 
     /** Raccroché vocal : désactivé par défaut — la grammaire forcée de Vosk
      * peut mapper de la parole ordinaire sur une phrase de fin. */
